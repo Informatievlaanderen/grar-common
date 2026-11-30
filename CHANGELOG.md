@@ -1,3 +1,10 @@
+# [26.3.0](https://github.com/informatievlaanderen/grar-common/compare/v26.2.0...v26.3.0) (2026-11-30)
+
+
+### Features
+
+* add overload to ensure lambert with a validop ([c67d5b1](https://github.com/informatievlaanderen/grar-common/commit/c67d5b1cd99774999ba465a36b2ecec209dd9a63))
+
 # [26.2.0](https://github.com/informatievlaanderen/grar-common/compare/v26.1.0...v26.2.0) (2026-09-10)
 
 
