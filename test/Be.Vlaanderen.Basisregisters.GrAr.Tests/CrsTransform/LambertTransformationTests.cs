@@ -6,6 +6,7 @@ using GrAr.Common.NetTopology;
 using GrAr.CrsTransform;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
+using NetTopologySuite.Operation.Valid;
 using Xunit;
 
 /// <summary>
@@ -41,6 +42,49 @@ public class LambertTransformationTests
         point.SRID = SystemReferenceId.SridLambert2008;
         return point;
     }
+
+    /// <summary>
+    /// A 10 m bow-tie around (x, y): a polygon whose ring self-intersects, so OGC-invalid.
+    /// </summary>
+    private static Polygon CreateSelfIntersectingPolygon(GeometryFactory factory, double x, double y)
+    {
+        var polygon = factory.CreatePolygon(new[]
+        {
+            new Coordinate(x, y),
+            new Coordinate(x + 10, y + 10),
+            new Coordinate(x, y + 10),
+            new Coordinate(x + 10, y),
+            new Coordinate(x, y)
+        });
+        polygon.SRID = factory.SRID;
+        return polygon;
+    }
+
+    /// <summary>
+    /// A 20 m square around (x, y) whose ring runs out to an inner triangle and back through the same
+    /// vertex: a self-touching ring forming a hole. OGC-invalid by default, valid when
+    /// <see cref="IsValidOp.IsSelfTouchingRingFormingHoleValid"/> is set.
+    /// </summary>
+    private static Polygon CreateSelfTouchingPolygon(GeometryFactory factory, double x, double y)
+    {
+        var polygon = factory.CreatePolygon(new[]
+        {
+            new Coordinate(x, y),
+            new Coordinate(x + 20, y),
+            new Coordinate(x + 20, y + 20),
+            new Coordinate(x + 10, y + 20),
+            new Coordinate(x + 15, y + 10),
+            new Coordinate(x + 5, y + 10),
+            new Coordinate(x + 10, y + 20),
+            new Coordinate(x, y + 20),
+            new Coordinate(x, y)
+        });
+        polygon.SRID = factory.SRID;
+        return polygon;
+    }
+
+    private static bool IsValidAllowingSelfTouchingRingFormingHole(Geometry geometry)
+        => new IsValidOp(geometry) { IsSelfTouchingRingFormingHoleValid = true }.IsValid;
 
     // Well-known point inside Flanders (Ghent area) in Lambert 72
     private const double FlandersLambert72X = 104000.0;
@@ -312,21 +356,76 @@ public class LambertTransformationTests
     [Fact]
     public void WhenEnsureLambert72_GivenInvalidGeometry_ThenReturnsGeometryUnchanged()
     {
-        // Create an invalid (self-intersecting) polygon
-        var coords = new[]
-        {
-            new Coordinate(0, 0),
-            new Coordinate(10, 10),
-            new Coordinate(0, 10),
-            new Coordinate(10, 0),
-            new Coordinate(0, 0)
-        };
-        var polygon = Lambert72Factory.CreatePolygon(coords);
-        polygon.SRID = SystemReferenceId.SridLambert72;
+        var polygon = CreateSelfIntersectingPolygon(Lambert08Factory, FlandersLambert08X, FlandersLambert08Y);
 
         var result = polygon.EnsureLambert72();
 
         result.Should().BeSameAs(polygon);
+    }
+
+    /// <summary>
+    /// A building outline whose ring touches itself to form a hole: OGC-invalid, but valid under the rules
+    /// building-registry accepts outlines with. Validated with those rules, it is transformed.
+    /// </summary>
+    [Fact]
+    public void WhenEnsureLambert72_GivenSelfTouchingPolygonAndIsValidOpAllowingIt_ThenTransformsToLambert72()
+    {
+        var polygon = CreateSelfTouchingPolygon(Lambert08Factory, FlandersLambert08X, FlandersLambert08Y);
+        polygon.IsValid.Should().BeFalse();
+
+        var result = polygon.EnsureLambert72(IsValidAllowingSelfTouchingRingFormingHole);
+
+        result.SRID.Should().Be(SystemReferenceId.SridLambert72);
+        result.IsInsideFlandersUsingLambert72().Should().BeTrue();
+        result.Coordinates.Should().HaveCount(polygon.Coordinates.Length);
+        IsValidAllowingSelfTouchingRingFormingHole(result).Should().BeTrue();
+    }
+
+    [Fact]
+    public void WhenEnsureLambert72_GivenValidGeometryRejectedByIsValid_ThenReturnsGeometryUnchanged()
+    {
+        var point = CreateLambert08Point(FlandersLambert08X, FlandersLambert08Y);
+
+        var result = point.EnsureLambert72(_ => false);
+
+        result.Should().BeSameAs(point);
+        result.SRID.Should().Be(SystemReferenceId.SridLambert2008);
+    }
+
+    [Fact]
+    public void WhenEnsureLambert72_GivenNullGeometry_ThenThrowsArgumentNullException()
+    {
+        Point point = null!;
+
+        var withDefaultValidity = () => point.EnsureLambert72();
+        var withOwnValidity = () => point.EnsureLambert72(IsValidAllowingSelfTouchingRingFormingHole);
+
+        withDefaultValidity.Should().Throw<ArgumentNullException>().WithParameterName("geometry");
+        withOwnValidity.Should().Throw<ArgumentNullException>().WithParameterName("geometry");
+    }
+
+    [Fact]
+    public void WhenEnsureLambert08_GivenNullGeometry_ThenThrowsArgumentNullException()
+    {
+        Point point = null!;
+
+        var withDefaultValidity = () => point.EnsureLambert08();
+        var withRounding = () => point.EnsureLambert08(2);
+        var withOwnValidity = () => point.EnsureLambert08(IsValidAllowingSelfTouchingRingFormingHole);
+
+        withDefaultValidity.Should().Throw<ArgumentNullException>().WithParameterName("geometry");
+        withRounding.Should().Throw<ArgumentNullException>().WithParameterName("geometry");
+        withOwnValidity.Should().Throw<ArgumentNullException>().WithParameterName("geometry");
+    }
+
+    [Fact]
+    public void WhenEnsureLambert72_GivenNullIsValid_ThenThrowsArgumentNullException()
+    {
+        var point = CreateLambert08Point(FlandersLambert08X, FlandersLambert08Y);
+
+        var act = () => point.EnsureLambert72(null!);
+
+        act.Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
@@ -370,20 +469,63 @@ public class LambertTransformationTests
     [Fact]
     public void WhenEnsureLambert08_GivenInvalidGeometry_ThenReturnsGeometryUnchanged()
     {
-        var coords = new[]
-        {
-            new Coordinate(0, 0),
-            new Coordinate(10, 10),
-            new Coordinate(0, 10),
-            new Coordinate(10, 0),
-            new Coordinate(0, 0)
-        };
-        var polygon = Lambert08Factory.CreatePolygon(coords);
-        polygon.SRID = SystemReferenceId.SridLambert2008;
+        var polygon = CreateSelfIntersectingPolygon(Lambert72Factory, FlandersLambert72X, FlandersLambert72Y);
 
         var result = polygon.EnsureLambert08();
 
         result.Should().BeSameAs(polygon);
+    }
+
+    [Fact]
+    public void WhenEnsureLambert08WithRounding_GivenInvalidGeometry_ThenReturnsGeometryUnchanged()
+    {
+        var polygon = CreateSelfIntersectingPolygon(Lambert72Factory, FlandersLambert72X, FlandersLambert72Y);
+
+        var result = polygon.EnsureLambert08(2);
+
+        result.Should().BeSameAs(polygon);
+    }
+
+    [Fact]
+    public void WhenEnsureLambert08_GivenSelfTouchingPolygonAndIsValidOpAllowingIt_ThenTransformsToLambert08()
+    {
+        var polygon = CreateSelfTouchingPolygon(Lambert72Factory, FlandersLambert72X, FlandersLambert72Y);
+        polygon.IsValid.Should().BeFalse();
+
+        var result = polygon.EnsureLambert08(IsValidAllowingSelfTouchingRingFormingHole);
+
+        result.SRID.Should().Be(SystemReferenceId.SridLambert2008);
+        result.IsInsideFlandersUsingLambert08().Should().BeTrue();
+        IsValidAllowingSelfTouchingRingFormingHole(result).Should().BeTrue();
+    }
+
+    [Fact]
+    public void WhenEnsureLambert08WithRounding_GivenSelfTouchingPolygonAndIsValidOpAllowingIt_ThenTransformsAndRounds()
+    {
+        var polygon = CreateSelfTouchingPolygon(Lambert72Factory, FlandersLambert72X, FlandersLambert72Y);
+
+        var unrounded = ((Polygon)polygon.Copy()).EnsureLambert08(IsValidAllowingSelfTouchingRingFormingHole);
+        var result = polygon.EnsureLambert08(2, IsValidAllowingSelfTouchingRingFormingHole);
+
+        result.SRID.Should().Be(SystemReferenceId.SridLambert2008);
+        result.IsInsideFlandersUsingLambert08().Should().BeTrue();
+        result.Coordinates.Should().HaveCount(unrounded.Coordinates.Length);
+        for (var index = 0; index < result.Coordinates.Length; index++)
+        {
+            result.Coordinates[index].X.Should().Be(Math.Round(unrounded.Coordinates[index].X, 2, MidpointRounding.AwayFromZero));
+            result.Coordinates[index].Y.Should().Be(Math.Round(unrounded.Coordinates[index].Y, 2, MidpointRounding.AwayFromZero));
+        }
+    }
+
+    [Fact]
+    public void WhenEnsureLambert08_GivenValidGeometryRejectedByIsValid_ThenReturnsGeometryUnchanged()
+    {
+        var point = CreateLambert72Point(FlandersLambert72X, FlandersLambert72Y);
+
+        var result = point.EnsureLambert08(_ => false);
+
+        result.Should().BeSameAs(point);
+        result.SRID.Should().Be(SystemReferenceId.SridLambert72);
     }
 
     [Fact]

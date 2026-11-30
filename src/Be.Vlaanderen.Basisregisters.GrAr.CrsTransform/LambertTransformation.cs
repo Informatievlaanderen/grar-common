@@ -7,6 +7,7 @@ using Gisvl.Gecko.CrsTransformer.NTS;
 using NetTopologySuite.Features;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
+using NetTopologySuite.Operation.Valid;
 using GeometryFactory = NetTopologySuite.Geometries.GeometryFactory;
 
 public static class LambertTransformation
@@ -74,36 +75,85 @@ public static class LambertTransformation
         return geometry;
     }
 
+    /// <summary>
+    /// Brings the geometry to Lambert 72. A geometry that is not valid according to the default OGC rules
+    /// (<see cref="Geometry.IsValid"/>) is returned unchanged; use
+    /// <see cref="EnsureLambert72{T}(T, Func{Geometry, bool})"/> to validate with rules of your own.
+    /// </summary>
     public static T EnsureLambert72<T>(this T geometry)
         where T : Geometry
+        => geometry.EnsureLambert72(DefaultIsValid);
+
+    /// <summary>
+    /// Brings the geometry to Lambert 72, deciding validity with <paramref name="isValid"/>: a geometry it
+    /// rejects is returned unchanged. Pass the rules the geometry was accepted with, e.g. an
+    /// <see cref="IsValidOp"/> that allows a self-touching ring forming a hole, so a geometry valid by those
+    /// rules but not by the default OGC ones is still transformed.
+    /// </summary>
+    public static T EnsureLambert72<T>(this T geometry, Func<Geometry, bool> isValid)
+        where T : Geometry
     {
-        return EnsureCoordinatesAreInCoordinateSystem(geometry, () =>
+        return EnsureCoordinatesAreInCoordinateSystem(geometry, isValid, () =>
             geometry.IsInsideFlandersUsingLambert08()
                 ? geometry.TransformFromLambert08To72()
                 : geometry.WithSrid(CoordinateSystem.Lambert72.GeometryFactory.SRID));
     }
+
+    /// <summary>
+    /// Brings the geometry to Lambert 2008. A geometry that is not valid according to the default OGC rules
+    /// (<see cref="Geometry.IsValid"/>) is returned unchanged; use
+    /// <see cref="EnsureLambert08{T}(T, Func{Geometry, bool})"/> to validate with rules of your own.
+    /// </summary>
     public static T EnsureLambert08<T>(this T geometry)
         where T : Geometry
+        => geometry.EnsureLambert08(DefaultIsValid);
+
+    /// <summary>
+    /// Brings the geometry to Lambert 2008, deciding validity with <paramref name="isValid"/>: a geometry it
+    /// rejects is returned unchanged.
+    /// </summary>
+    public static T EnsureLambert08<T>(this T geometry, Func<Geometry, bool> isValid)
+        where T : Geometry
     {
-        return EnsureCoordinatesAreInCoordinateSystem(geometry, () =>
+        return EnsureCoordinatesAreInCoordinateSystem(geometry, isValid, () =>
             geometry.IsInsideFlandersUsingLambert72()
                 ? geometry.TransformFromLambert72To08()
                 : geometry.WithSrid(CoordinateSystem.Lambert08.GeometryFactory.SRID));
     }
 
+    /// <summary>
+    /// <see cref="EnsureLambert08{T}(T)"/>, rounding the result's coordinates to
+    /// <paramref name="roundingPrecision"/> decimals.
+    /// </summary>
     public static T EnsureLambert08<T>(this T geometry, int roundingPrecision)
         where T : Geometry
+        => geometry.EnsureLambert08(roundingPrecision, DefaultIsValid);
+
+    /// <summary>
+    /// <see cref="EnsureLambert08{T}(T, Func{Geometry, bool})"/>, rounding the result's coordinates to
+    /// <paramref name="roundingPrecision"/> decimals.
+    /// </summary>
+    public static T EnsureLambert08<T>(this T geometry, int roundingPrecision, Func<Geometry, bool> isValid)
+        where T : Geometry
     {
-        return EnsureCoordinatesAreInCoordinateSystem(geometry, () =>
+        return EnsureCoordinatesAreInCoordinateSystem(geometry, isValid, () =>
             geometry.IsInsideFlandersUsingLambert72()
                 ? geometry.TransformFromLambert72To08(roundingPrecision)
                 : geometry.WithSrid(CoordinateSystem.Lambert08.GeometryFactory.SRID).RoundCoordinates(roundingPrecision));
     }
 
-    private static T EnsureCoordinatesAreInCoordinateSystem<T>(T geometry, Func<T> transformValidGeometry)
+    private static bool DefaultIsValid(Geometry geometry) => geometry.IsValid;
+
+    private static T EnsureCoordinatesAreInCoordinateSystem<T>(T geometry, Func<Geometry, bool> isValid, Func<T> transformValidGeometry)
         where T : Geometry
     {
-        if (!geometry.IsValid || !SupportedGeometryTypes.Contains(geometry.OgcGeometryType))
+        if (geometry is null)
+            throw new ArgumentNullException(nameof(geometry));
+
+        if (isValid is null)
+            throw new ArgumentNullException(nameof(isValid));
+
+        if (!SupportedGeometryTypes.Contains(geometry.OgcGeometryType) || !isValid(geometry))
         {
             return geometry;
         }
