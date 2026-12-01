@@ -21,16 +21,23 @@
         public string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van het gekoppelde perceel.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public string ObjectId { get; set; }
+
+        /// <summary>
         /// De URL die de details van de meest recente versie van het gekoppelde perceel weergeeft.
         /// </summary>
-        [JsonProperty("detail", Required = Required.DisallowNull, Order = 2)]
+        [JsonProperty("detail", Required = Required.DisallowNull, Order = 3)]
         public Uri Detail { get; set; }
 
         public GebouwLigtOpPerceel(
-            string id,
+            string objectId,
             Uri detail)
         {
-            Id = id;
+            Id = OsloNamespaces.Perceel.ToPuri(objectId);
+            ObjectId = objectId;
             Detail = detail;
         }
     }

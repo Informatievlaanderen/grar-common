@@ -24,15 +24,21 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Straatnaam
         public required string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van de gekoppelde gemeente.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public required string ObjectId { get; set; }
+
+        /// <summary>
         /// De URL die de details van de meest recente versie van de gekoppelde gemeente weergeeft.
         /// </summary>
-        [JsonProperty("detail", Required = Required.DisallowNull, Order = 2)]
+        [JsonProperty("detail", Required = Required.DisallowNull, Order = 3)]
         public required Uri Detail { get; set; }
 
         /// <summary>
         /// De gemeentenamen van de gemeente.
         /// </summary>
-        [JsonProperty("naam", Required = Required.DisallowNull, Order = 3)]
+        [JsonProperty("naam", Required = Required.DisallowNull, Order = 4)]
         public required Gemeentenaam Gemeentenaam { get; set; }
     }
 }

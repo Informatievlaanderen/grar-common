@@ -22,33 +22,41 @@
         public string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van de gekoppelde gebouweenheid.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public string ObjectId { get; set; }
+
+        /// <summary>
         /// De status van de gebouweenheid.
         /// </summary>
-        [JsonProperty("status", Order = 2, Required = Required.DisallowNull)]
+        [JsonProperty("status", Order = 3, Required = Required.DisallowNull)]
         public GebouweenheidStatus Status { get; set; }
 
         /// <summary>
         /// De URL die de details van de meest recente versie van de gekoppelde gebouweenheid weergeeft.
         /// </summary>
-        [JsonProperty("detail", Order = 3, Required = Required.DisallowNull)]
+        [JsonProperty("detail", Order = 4, Required = Required.DisallowNull)]
         public Uri Detail { get; set; }
 
         public GebouwBestaatUitGebouweenheid(
-            string id,
+            string objectId,
             GebouweenheidStatus status,
             Uri detail)
         {
-            Id = id;
+            Id = OsloNamespaces.Gebouweenheid.ToPuri(objectId);
+            ObjectId = objectId;
             Status = status;
             Detail = detail;
         }
 
         public GebouwBestaatUitGebouweenheid(
-            string id,
+            string objectId,
             GebouweenheidStatusValue status,
             Uri detail)
         {
-            Id = id;
+            Id = OsloNamespaces.Gebouweenheid.ToPuri(objectId);
+            ObjectId = objectId;
             Status = new GebouweenheidStatus(status);
             Detail = detail;
         }
