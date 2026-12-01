@@ -1,3 +1,10 @@
+# [26.4.0](https://github.com/informatievlaanderen/grar-common/compare/v26.3.0...v26.4.0) (2026-12-01)
+
+
+### Features
+
+* refactor oslo linked classes ([928d475](https://github.com/informatievlaanderen/grar-common/commit/928d47594c529e35e90e0334be9f47fc7660a656))
+
 # [26.3.0](https://github.com/informatievlaanderen/grar-common/compare/v26.2.0...v26.3.0) (2026-11-30)
 
 
