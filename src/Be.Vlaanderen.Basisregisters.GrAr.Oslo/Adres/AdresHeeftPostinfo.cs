@@ -21,14 +21,21 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Adres
         public string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van de gekoppelde postinfo.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public string ObjectId { get; set; }
+
+        /// <summary>
         /// De URL die de details van de meest recente versie van de gekoppelde postinfo weergeeft.
         /// </summary>
-        [JsonProperty("detail", Required = Required.DisallowNull, Order = 2)]
+        [JsonProperty("detail", Required = Required.DisallowNull, Order = 3)]
         public Uri Detail { get; set; }
 
-        public AdresHeeftPostinfo(string id, Uri detail)
+        public AdresHeeftPostinfo(string objectId, Uri detail)
         {
-            Id = id;
+            Id = OsloNamespaces.Postinfo.ToPuri(objectId);
+            ObjectId = objectId;
             Detail = detail;
         }
     }

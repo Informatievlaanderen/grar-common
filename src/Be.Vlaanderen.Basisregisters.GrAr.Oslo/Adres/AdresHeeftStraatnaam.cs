@@ -22,26 +22,33 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Adres
         public string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van de gekoppelde straatnaam.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public string ObjectId { get; set; }
+
+        /// <summary>
         /// De URL die de details van de meest recente versie van de gekoppelde straatnaam weergeeft.
         /// </summary>
-        [JsonProperty("detail", Required = Required.DisallowNull, Order = 2)]
+        [JsonProperty("detail", Required = Required.DisallowNull, Order = 3)]
         public Uri Detail { get; set; }
 
         /// <summary>
         /// De straatnamen in de officiële talen van de gemeente.
         /// </summary>
-        [JsonProperty("straatnaam", Required = Required.DisallowNull, Order = 3)]
+        [JsonProperty("straatnaam", Required = Required.DisallowNull, Order = 4)]
         public List<GeografischeNaam> Straatnaam { get; set; }
 
         /// <summary>
         /// De homonieme toevoegingen van de straatnaam.
         /// </summary>
-        [JsonProperty("homoniemToevoeging", Required = Required.Default, DefaultValueHandling = DefaultValueHandling.Ignore, Order = 4)]
+        [JsonProperty("homoniemToevoeging", Required = Required.Default, DefaultValueHandling = DefaultValueHandling.Ignore, Order = 5)]
         public List<GeografischeNaam>? HomoniemToevoeging { get; set; }
 
-        public AdresHeeftStraatnaam(string id, Uri detail, List<GeografischeNaam> straatnamen, List<GeografischeNaam>? homoniemToevoeging = null)
+        public AdresHeeftStraatnaam(string objectId, Uri detail, List<GeografischeNaam> straatnamen, List<GeografischeNaam>? homoniemToevoeging = null)
         {
-            Id = id;
+            Id = OsloNamespaces.StraatNaam.ToPuri(objectId);
+            ObjectId = objectId;
             Detail = detail;
             Straatnaam = straatnamen;
             HomoniemToevoeging = homoniemToevoeging;

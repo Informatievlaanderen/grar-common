@@ -27,11 +27,10 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Adres
         [JsonProperty("isAfgeleidVan", Required = Required.DisallowNull, Order = 2)]
         public AdresHeeftGemeentenaamAfgeleidVan IsAfgeleidVan { get; set; }
 
-        public AdresHeeftGemeentenaam(string id, Uri detail, List<GeografischeNaam> gemeenteNamen)
+        public AdresHeeftGemeentenaam(string objectId, Uri detail, List<GeografischeNaam> gemeenteNamen)
         {
-
             Gemeentenamen = gemeenteNamen;
-            IsAfgeleidVan = new AdresHeeftGemeentenaamAfgeleidVan(id, detail);
+            IsAfgeleidVan = new AdresHeeftGemeentenaamAfgeleidVan(objectId, detail);
         }
     }
 
@@ -47,16 +46,23 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Adres
         public string Id { get; set; }
 
         /// <summary>
+        /// De object identificator van de gekoppelde gemeente.
+        /// </summary>
+        [JsonProperty("objectId", Required = Required.DisallowNull, Order = 2)]
+        public string ObjectId { get; set; }
+
+        /// <summary>
         /// De URL die de details van de meest recente versie van de gekoppelde gemeente weergeeft.
         /// </summary>
-        [JsonProperty("detail", Required = Required.DisallowNull, Order = 2)]
+        [JsonProperty("detail", Required = Required.DisallowNull, Order = 3)]
         public Uri Detail { get; set; }
 
         public AdresHeeftGemeentenaamAfgeleidVan(
-            string id,
+            string objectId,
             Uri detail)
         {
-            Id = id;
+            Id = OsloNamespaces.Gemeente.ToPuri(objectId);
+            ObjectId = objectId;
             Detail = detail;
         }
     }
