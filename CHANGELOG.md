@@ -1,3 +1,10 @@
+## [26.4.1](https://github.com/informatievlaanderen/grar-common/compare/v26.4.0...v26.4.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **oslo:** PostInfo to Postinfo ([f8d59d0](https://github.com/informatievlaanderen/grar-common/commit/f8d59d05c1202ae03881db649dee9a9d4323ba18))
+
 # [26.4.0](https://github.com/informatievlaanderen/grar-common/compare/v26.3.0...v26.4.0) (2026-12-01)
 
 
