@@ -12,7 +12,7 @@ namespace Be.Vlaanderen.Basisregisters.GrAr.Oslo.Adres
         /// Het linked-data type van de postinfo.
         /// </summary>
         [JsonProperty("@type", Required = Required.DisallowNull, Order = 0)]
-        public string Type => "PostInfo";
+        public string Type => "Postinfo";
 
         /// <summary>
         /// De unieke en persistente identificator van de gekoppelde postinfo (volgt de Vlaamse URI-standaard).
